@@ -6,6 +6,15 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+# Versão do app: troque aqui a cada versão nova (o nome aparece em Configurações → Apps → TWM DataLink)
+env:
+  APP_VERSION: "1.1"
+  APP_CODE: "2"
+  APP_NOTAS: "Microfone e fala do Assistente IA dentro do app (pede a permissão de microfone na primeira vez). GPS sem mudança."
+
+permissions:
+  contents: write   # para publicar a versão em Releases
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -42,7 +51,7 @@ jobs:
 
       - name: Número da versão do app (aparece em Configurações → Apps → TWM DataLink)
         run: |
-          sed -i 's/versionCode 1$/versionCode 2/; s/versionName "1.0"/versionName "1.1"/' android/app/build.gradle
+          sed -i "s/versionCode 1\$/versionCode $APP_CODE/; s/versionName \"1.0\"/versionName \"$APP_VERSION\"/" android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
 
       - name: Gerar ícones do app
@@ -59,8 +68,22 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Publicar o APK gerado
+      - name: Dar nome com a versão ao APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "TWM-DataLink-$APP_VERSION.apk"
+
+      - name: Publicar o APK gerado (Actions)
         uses: actions/upload-artifact@v4
         with:
-          name: TWM-DataLink-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: TWM-DataLink-${{ env.APP_VERSION }}
+          path: TWM-DataLink-${{ env.APP_VERSION }}.apk
+
+      - name: Publicar a versão em Releases (link direto para baixar no celular)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$APP_VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "TWM-DataLink-$APP_VERSION.apk" --clobber
+          else
+            gh release create "$TAG" "TWM-DataLink-$APP_VERSION.apk" --title "TWM DataLink $APP_VERSION" --notes "$APP_NOTAS" --latest
+          fi
