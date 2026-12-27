@@ -75,6 +75,18 @@ jobs:
       - name: Sincronizar Capacitor
         run: npx cap sync android
 
+      - name: Assinatura fixa do app (para cada versão nova instalar por cima da anterior)
+        env:
+          APK_KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$APK_KEYSTORE_B64" ]; then
+            printf '%s' "$APK_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+            echo "Assinatura fixa OK"
+          else
+            echo "::warning::Segredo APK_KEYSTORE_B64 não cadastrado: este APK terá assinatura nova e não instala por cima da versão anterior."
+          fi
+
       - name: Compilar o APK
         run: |
           cd android
