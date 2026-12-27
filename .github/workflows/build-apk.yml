@@ -8,9 +8,9 @@ on:
 
 # Versão do app: troque aqui a cada versão nova (o nome aparece em Configurações → Apps → TWM DataLink)
 env:
-  APP_VERSION: "1.1"
-  APP_CODE: "2"
-  APP_NOTAS: "Microfone e fala do Assistente IA dentro do app (pede a permissão de microfone na primeira vez). GPS sem mudança."
+  APP_VERSION: "1.2"
+  APP_CODE: "3"
+  APP_NOTAS: "Aviso de socorro com o app fechado (notificação do Android, pede a permissão ao ativar no sino 🔔). Microfone e fala no módulo Socorro. GPS e assistente sem mudança."
 
 permissions:
   contents: write   # para publicar a versão em Releases
@@ -44,10 +44,23 @@ jobs:
       - name: Adicionar plataforma Android
         run: npx cap add android
 
-      - name: Adicionar permissões (GPS em segundo plano e microfone do assistente)
+      - name: Adicionar permissões (GPS em segundo plano, microfone e notificações)
         run: |
-          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
           cat android/app/src/main/AndroidManifest.xml
+
+      - name: Firebase (aviso de socorro) — arquivo google-services.json vem do segredo do repositório
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            python3 -c "import json;d=json.load(open('android/app/google-services.json'));print('Firebase OK — projeto', d['project_info']['project_id'])"
+          else
+            # sem o arquivo, o plugin de notificação derruba o app ao ativar o aviso: melhor não gerar o APK
+            echo "::error::Cadastre o segredo GOOGLE_SERVICES_JSON (Settings → Secrets and variables → Actions) antes de gerar o APK 1.2."
+            exit 1
+          fi
 
       - name: Número da versão do app (aparece em Configurações → Apps → TWM DataLink)
         run: |

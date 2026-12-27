@@ -1,7 +1,7 @@
 {
   "name": "twm-datalink-apk",
   "version": "1.0.0",
-  "description": "APK do TWM DataLink com GPS em segundo plano",
+  "description": "APK do TWM DataLink com GPS em segundo plano e aviso de socorro",
   "main": "index.js",
   "scripts": {},
   "keywords": [],
@@ -13,6 +13,7 @@
     "@capacitor-community/text-to-speech": "4.1.1",
     "@capacitor/android": "^6.2.1",
     "@capacitor/cli": "^6.2.1",
-    "@capacitor/core": "^6.2.1"
+    "@capacitor/core": "^6.2.1",
+    "@capacitor/push-notifications": "6.0.5"
   }
 }
