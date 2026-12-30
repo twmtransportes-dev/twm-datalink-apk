@@ -3,7 +3,8 @@
   "appName": "TWM DataLink",
   "webDir": "www",
   "android": {
-    "useLegacyBridge": true
+    "useLegacyBridge": true,
+    "backgroundColor": "#F6F7FA"
   },
   "server": {
     "url": "https://twmtransportes-dev.github.io/central-operacoes-twm/",
@@ -30,5 +31,6 @@
         "alert"
       ]
     }
-  }
+  },
+  "backgroundColor": "#F6F7FA"
 }

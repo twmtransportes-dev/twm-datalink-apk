@@ -8,9 +8,9 @@ on:
 
 # Versão do app: troque aqui a cada versão nova (o nome aparece em Configurações → Apps → TWM DataLink)
 env:
-  APP_VERSION: "1.2"
-  APP_CODE: "3"
-  APP_NOTAS: "Aviso de socorro com o app fechado (notificação do Android, pede a permissão ao ativar no sino 🔔). Microfone e fala no módulo Socorro. GPS e assistente sem mudança."
+  APP_VERSION: "1.3"
+  APP_CODE: "4"
+  APP_NOTAS: "1.3: abre sem a tela preta de 1 segundo (fundo claro enquanto o DataLink carrega, também com o celular no modo escuro). Inclui tudo da 1.2: aviso de socorro com o app fechado, microfone e fala no Socorro, GPS em segundo plano e assistente."
 
 permissions:
   contents: write   # para publicar a versão em Releases
@@ -48,6 +48,30 @@ jobs:
         run: |
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
           cat android/app/src/main/AndroidManifest.xml
+
+      - name: Fundo claro ao abrir (sem a tela preta enquanto o DataLink carrega)
+        run: |
+          # O modelo do Capacitor deixa a janela sem fundo (@null) e segue o modo escuro do sistema:
+          # com o celular no modo escuro aparecia ~1 s de tela preta até o site carregar.
+          cat > android/app/src/main/res/values/twm_cores.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="twm_fundo">#F6F7FA</color>
+          </resources>
+          XML
+          sed -i 's/^          //' android/app/src/main/res/values/twm_cores.xml
+          python3 - <<'PY'
+          import re
+          p = 'android/app/src/main/res/values/styles.xml'
+          s = open(p).read()
+          s = s.replace('<style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">',
+                        '<style name="AppTheme.NoActionBar" parent="Theme.AppCompat.Light.NoActionBar">\n        <item name="android:windowBackground">@color/twm_fundo</item>')
+          s = s.replace('<style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">',
+                        '<style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">\n        <item name="windowSplashScreenBackground">@color/twm_fundo</item>\n        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>')
+          assert 'twm_fundo' in s, 'styles.xml do Capacitor mudou: confira o tema'
+          open(p, 'w').write(s)
+          PY
+          cat android/app/src/main/res/values/styles.xml android/app/src/main/res/values/twm_cores.xml
 
       - name: Firebase (aviso de socorro) — arquivo google-services.json vem do segredo do repositório
         env:
